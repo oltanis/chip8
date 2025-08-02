@@ -185,6 +185,8 @@ fn fetch(&mut self) -> u16{
     op
 }
 
+//test para jujutsu
+
 
 pub fn tick_timers(&mut self){
     if self.dt > 0 {
