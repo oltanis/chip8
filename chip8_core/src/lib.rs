@@ -54,7 +54,7 @@ impl Emu{
             i_reg: 0,
             sp: 0,
             stack: [0; STACK_SIZE],
-            keys: [0, NUM_KEYS],
+            keys: [false; NUM_KEYS],
             dt: 0,
             st: 0,
         };
@@ -62,12 +62,12 @@ impl Emu{
         new_emu
     }
 
-    pub fn get_display(&self) -> &[bool]{
-        &self.screen;
+    pub fn get_display(&self) -> &[bool] {
+        &self.screen
     }
 
     pub fn keypress(&mut self, idx: usize, pressed: bool){
-        self_keys[idx] = pressed;
+        self.keys[idx] = pressed;
     }
 
     pub fn load (&mut self, data: &[u8]){
@@ -84,20 +84,20 @@ impl Emu{
         self.i_reg = 0;
         self.sp = 0;
         self.stack = [0; STACK_SIZE];
-        self.keys = [0, NUM_KEYS];
+        self.keys = [false; NUM_KEYS];
         self.dt = 0;
         self.st = 0;
         self.ram[..FONTSET_SIZE].copy_from_slice(&FONTSET);
     }
 
     fn push(&mut self, val: u16){
-        self.stack[Self.sp as usize] = val;
+        self.stack[self.sp as usize] = val;
         self.sp += 1;
     }
 
     fn pop(&mut self) -> u16{
         self.sp -= 1;
-        self.stack[Self.sp as usize]
+        self.stack[self.sp as usize]
     }
 
     pub fn tick (&mut self){
@@ -106,10 +106,10 @@ impl Emu{
     }
 
     fn execute(&mut self, op: u16){
-        let digit1 = (op & OxF000) >> 12;
-        let digit2 = (op & Ox0F00) >> 8;
-        let digit3 = (op & Ox00F0) >> 4;
-        let digit4 =  op & Ox000F;
+        let digit1 = (op & 0xF000) >> 12;
+        let digit2 = (op & 0x0F00) >> 8;
+        let digit3 = (op & 0x00F0) >> 4;
+        let digit4 =  op & 0x000F;
 
         match(digit1, digit2, digit3, digit4){
             // NOP
@@ -119,7 +119,7 @@ impl Emu{
             // RET
             (0, 0, 0xE, 0xE) => {
                 let ret_addr = self.pop();
-                self.pc = ret_saddr;
+                self.pc = ret_addr;
             },
             // JUMP NNN
             (1, _, _, _) => {
@@ -180,6 +180,18 @@ impl Emu{
                 let y = digit3 as usize;
                 self.v_reg[x] |= self.v_reg[y];
             },
+            // AND VX VY
+            (8, _, _, 2) => {
+                let x = digit2 as usize;
+                let y = digit3 as usize;
+                self.v_reg[x] = self.v_reg[x] & self.v_reg[y];
+            },
+            // XOR VX VY
+            (8, _, _, 3) => {
+                let x = digit2 as usize;
+                let y = digit3 as usize;
+                self.v_reg[x] = self.v_reg[x] ^ self.v_reg[y];
+            }
             // VX += VY
             (8, _, _, 4) => {
                 let x = digit2 as usize;
@@ -392,6 +404,7 @@ impl Emu{
         if self.dt > 0 {
             self.dt -= 1;
         }
+
         if self.st > 0 {
             if self.st == 1{
                 //BEEP
